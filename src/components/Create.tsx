@@ -202,10 +202,16 @@ class Create extends React.Component<Props, State> {
 
                                 </div>
                                 <div className="bottom-nav">
-                                    {i !== 0 ? <button className="back" onClick={this.handleLast}>
-                                        <LeftCircleOutlined style={{ color: item.secondaryColor }} />
-                                    </button> : <div></div>}
-                                    <button className="next" onClick={() => { this.handleNext(item.category) }}>
+                                    {i !== 0 ?
+                                        <button className="back" aria-label="Previous question" onClick={this.handleLast}>
+                                            <LeftCircleOutlined style={{ color: item.secondaryColor }} />
+                                        </button>
+                                        :
+                                        //First question: going back leaves the quiz for the dashboard
+                                        <Link to="/" className="back" aria-label="Back to your dashboard">
+                                            <LeftCircleOutlined style={{ color: item.secondaryColor }} />
+                                        </Link>}
+                                    <button className="next" aria-label="Next question" onClick={() => { this.handleNext(item.category) }}>
                                         <RightCircleFilled style={{ color: item.secondaryColor }} />
                                     </button>
                                 </div>

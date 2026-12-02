@@ -60,6 +60,21 @@
       width: 100%;
     }
   }
+
+  @include breakpoint(xs) {
+    align-items: start; // a two-line label no longer lifts its number
+
+    span .selected,
+    span .unselected {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      width: 1.9em;
+      height: 1.9em;
+      padding: 0;
+    }
+  }
 }
 
 .question-graphic {
@@ -98,7 +113,7 @@
   width: 90%;
 
   padding: 1em;
-  font-size: 1.15em; // phones; 0.8em from tablet width up, as in 2019
+  font-size: 1em; // phones; 0.8em from tablet width up, as in 2019
   justify-content: space-around;
   position: relative;
   // Phones: spread the question and the scale over the remaining height,
@@ -181,9 +196,21 @@
   flex-direction: row;
   justify-content: space-between;
   align-items: center;
-  width: 100vw;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 1em 1.25em;
+
+  .back,
+  .next {
+    display: flex;
+    padding: 0;
+    @include breakpoint(xs) {
+      font-size: 3em;
+    }
+  }
 
   @include breakpoint(sm) {
+    box-sizing: content-box;
     width: 65vw;
     padding: 2em;
     right: 0;
