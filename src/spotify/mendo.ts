@@ -142,12 +142,27 @@ export async function findNewSongs(): Promise<string[]> {
   return picked;
 }
 
-/** Builds the playlist on the user's Spotify account and returns its id. */
-export async function createMendoPlaylist(answers: QuizAnswers, name: string): Promise<string> {
+/**
+ * Builds the playlist on the user's Spotify account and returns its id.
+ *
+ * If a try made the playlist but failed to add its songs, pass that playlist's id as
+ * `existingId` to fill it instead of making a second, empty playlist. `onCreated` hears the
+ * id as soon as the playlist exists, so the caller can keep it for that retry.
+ */
+export async function createMendoPlaylist(
+  answers: QuizAnswers,
+  name: string,
+  existingId?: string,
+  onCreated?: (id: string) => void,
+): Promise<string> {
   const uris = await findNewSongs();
   if (!uris.length) throw new Error('No new songs found');
 
-  const playlist = await createPlaylist(name || "Mendo's Awesome Mix", createPlaylistDescription(answers));
-  await addItemsToPlaylist(playlist.id, uris);
-  return playlist.id;
+  let id = existingId;
+  if (!id) {
+    id = (await createPlaylist(name || "Mendo's Awesome Mix", createPlaylistDescription(answers))).id as string;
+    onCreated?.(id);
+  }
+  await addItemsToPlaylist(id, uris);
+  return id;
 }

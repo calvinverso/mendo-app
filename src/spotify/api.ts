@@ -8,28 +8,54 @@ import { getAccessToken, logout } from './auth';
 
 const API = 'https://api.spotify.com/v1';
 
-async function spotify(path: string, init: RequestInit = {}, retried = false): Promise<any> {
-  const token = await getAccessToken();
-  if (!token) throw new Error('Not logged in to Spotify');
+const MAX_ATTEMPTS = 4;
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-  const response = await fetch(`${API}${path}`, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-      ...init.headers,
-    },
-  });
+async function spotify(path: string, init: RequestInit = {}): Promise<any> {
+  // Reads are safe to repeat after a server error or a dropped connection. Writes are only
+  // repeated after a 429, which Spotify rejects before doing anything, so a retry can't
+  // create a second playlist.
+  const isRead = !init.method || init.method === 'GET';
 
-  // Rate limited: wait as long as Spotify asks, then try once more
-  if (response.status === 429 && !retried) {
-    const seconds = Number(response.headers.get('Retry-After')) || 1;
-    await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
-    return spotify(path, init, true);
+  for (let attempt = 1; ; attempt++) {
+    const token = await getAccessToken();
+    if (!token) throw new Error('Not logged in to Spotify');
+
+    let response: Response;
+    try {
+      response = await fetch(`${API}${path}`, {
+        ...init,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          ...init.headers,
+        },
+      });
+    } catch (error) {
+      // Network error (offline for a moment, connection reset)
+      if (isRead && attempt < MAX_ATTEMPTS) {
+        await wait(500 * 2 ** (attempt - 1));
+        continue;
+      }
+      throw error;
+    }
+
+    // Rate limited: wait as long as Spotify asks (it sends Retry-After in seconds)
+    if (response.status === 429 && attempt < MAX_ATTEMPTS) {
+      const seconds = Number(response.headers.get('Retry-After')) || 2 ** attempt;
+      await wait(Math.min(seconds, 30) * 1000);
+      continue;
+    }
+    // Spotify's servers sometimes fail briefly (500, 502, 503, 504)
+    if (response.status >= 500 && isRead && attempt < MAX_ATTEMPTS) {
+      await wait(500 * 2 ** (attempt - 1));
+      continue;
+    }
+
+    if (response.status === 401) logout();
+    if (!response.ok) throw new Error(`Spotify ${init.method || 'GET'} ${path} failed (${response.status})`);
+    return response.status === 204 ? null : response.json();
   }
-  if (response.status === 401) logout();
-  if (!response.ok) throw new Error(`Spotify ${init.method || 'GET'} ${path} failed (${response.status})`);
-  return response.status === 204 ? null : response.json();
 }
 
 export type TimeRange = 'short_term' | 'medium_term' | 'long_term';

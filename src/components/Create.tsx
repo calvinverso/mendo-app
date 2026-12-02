@@ -131,6 +131,9 @@ class Create extends React.Component<Props, State> {
         }
     }
 
+    //A playlist an earlier try made but couldn't add songs to; Try again fills it instead of making another
+    emptyPlaylistId: string | undefined = undefined;
+
     //Creates the playlist on the user's Spotify account (see spotify/mendo.ts for the recipe)
     createPlaylist = async () => {
         this.setState({
@@ -144,7 +147,8 @@ class Create extends React.Component<Props, State> {
                 danceability: this.state.target_danceability,
                 valence: this.state.target_valence,
                 popularity: this.state.target_popularity
-            }, this.state.playlistName);
+            }, this.state.playlistName, this.emptyPlaylistId, (newId) => { this.emptyPlaylistId = newId; });
+            this.emptyPlaylistId = undefined;
             this.setState({ createdId: id })
         } catch (error) {
             console.error(error);

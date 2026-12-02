@@ -25,7 +25,8 @@ interface State {
     topArtists: [{ name: string, genres: [], image: string }],
     tracksTimeRange: TimeRange,  
     artistsTimeRange: TimeRange, 
-    playHistory: [{ name: string, artist: string, uri: string, played_at: string }]
+    playHistory: [{ name: string, artist: string, uri: string, played_at: string }],
+    failed: { tracks: boolean, artists: boolean, history: boolean } //A card whose Spotify request failed
 };
 
 
@@ -37,7 +38,24 @@ class Home extends React.Component<Props, State> {
         tracksTimeRange: 'short_term',  //short_term represents last 30 days
         artistsTimeRange: 'short_term',
         playHistory: [{ name: '', artist: '', uri: '', played_at: '' }],
+        failed: { tracks: false, artists: false, history: false },
     };
+
+    //Marks one card as failed (or loaded again), keeping the others as they are
+    setFailed(card: keyof State['failed'], failed: boolean) {
+        this.setState((state) => ({ failed: { ...state.failed, [card]: failed } }));
+    }
+
+    //Shown in a card instead of its list when Spotify didn't answer, even after retrying
+    renderFailed(what: string, retry: () => void) {
+        return (
+            <div className="load-failed" role="alert">
+                <p>Couldn't load your {what}.</p>
+                <button className="main-bt" onClick={retry}>Try again</button>
+            </div>
+        );
+    }
+
     componentDidMount() {
         this.getTopTracks();
         this.getTopArtists();
@@ -45,7 +63,8 @@ class Home extends React.Component<Props, State> {
 
     }
     //Obtains a user's 15 most recently played tracks
-    async getPlayHistory() {
+    getPlayHistory = () => {
+        this.setFailed('history', false);
         getRecentlyPlayed(15).then((response: any) => {
             var tracks: [{ name: string, artist: string, uri: string, played_at: string }]
                 = [{ name: '', artist: '', uri: '', played_at: '' }];
@@ -60,10 +79,14 @@ class Home extends React.Component<Props, State> {
                 tracks.push(track);
             })
             this.setState({ playHistory: tracks })
+        }).catch((error) => {
+            console.error(error);
+            this.setFailed('history', true);
         })
     }
     //Obtains a user's top tracks from past 30 days
-    getTopTracks() {
+    getTopTracks = () => {
+        this.setFailed('tracks', false);
         getTopTracks(5, this.state.tracksTimeRange).then((response: any) => {
             var topTracks: [{ name: string, artist: string, image: string }] = [{ name: '', artist: '', image: '' }]
             var track;
@@ -76,10 +99,14 @@ class Home extends React.Component<Props, State> {
                 topTracks.push(track);
             })
             this.setState({ topTracks: topTracks })
+        }).catch((error) => {
+            console.error(error);
+            this.setFailed('tracks', true);
         })
     }
     //Obtains a user's top artists from past 30 days
-    getTopArtists() {
+    getTopArtists = () => {
+        this.setFailed('artists', false);
         getTopArtistsWithFallback(5).then((items: any[]) => {
             const response = { items };
             var topArtists: [{ name: string, genres: [], image: string }] = [{ name: '', genres: [], image: '' }]
@@ -97,6 +124,9 @@ class Home extends React.Component<Props, State> {
                 topArtists.push(artist);
             })
             this.setState({ topArtists: topArtists })
+        }).catch((error) => {
+            console.error(error);
+            this.setFailed('artists', true);
         })
     }
 
@@ -160,16 +190,16 @@ class Home extends React.Component<Props, State> {
                     <div className="top-tracks">
                         <h1>Your Top Tracks</h1>
                         <h5>Based on last month's activity</h5>
-                        {topTracks}
+                        {this.state.failed.tracks ? this.renderFailed('top tracks', this.getTopTracks) : topTracks}
                     </div>
                     <div className="top-artists">
                         <h1>Your Top Artists</h1>
                         <h5>Based on last month's activity</h5>
-                        {topArtists}
+                        {this.state.failed.artists ? this.renderFailed('top artists', this.getTopArtists) : topArtists}
                     </div>
                     <div className="play-history"><h1>Your Play History</h1>
                         <h5>Based on your recent listening activity</h5>
-                        {playHistory}
+                        {this.state.failed.history ? this.renderFailed('play history', this.getPlayHistory) : playHistory}
                     </div>
                 </div>
             </div>
