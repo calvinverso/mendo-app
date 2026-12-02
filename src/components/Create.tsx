@@ -1,7 +1,7 @@
 import React from 'react';
 import queryString from 'query-string';
-import ScrollAnimation from 'react-animate-on-scroll';
-import Icon from 'antd/es/icon';
+import ScrollAnimation from './ScrollAnimation';
+import { LeftCircleOutlined, RightCircleFilled, LoadingOutlined } from '@ant-design/icons';
 import PlaylistPage from './PlaylistPage';
 import { Link } from "react-router-dom";
 
@@ -80,8 +80,8 @@ class Create extends React.Component<Props, State> {
         }
     }
     handleLogin() {
-        console.log(process.env.REACT_APP_ENDPOINT)
-        window.location.href = process.env.REACT_APP_ENDPOINT + "/login";
+        console.log(import.meta.env.VITE_ENDPOINT)
+        window.location.href = import.meta.env.VITE_ENDPOINT + "/login";
     }
 
     //Returns user to previous question
@@ -119,7 +119,7 @@ class Create extends React.Component<Props, State> {
             playlistRequested: true
         })
 
-        await fetch(process.env.REACT_APP_ENDPOINT + "/createplaylist?" +
+        await fetch(import.meta.env.VITE_ENDPOINT + "/createplaylist?" +
             queryString.stringify({
                 target_energy: this.state.target_energy,
                 target_danceability: this.state.target_danceability,
@@ -219,10 +219,10 @@ class Create extends React.Component<Props, State> {
                                 </div>
                                 <div className="bottom-nav">
                                     {i !== 0 ? <button className="back" onClick={this.handleLast}>
-                                        <Icon type="left-circle" style={{ color: item.secondaryColor }} />
+                                        <LeftCircleOutlined style={{ color: item.secondaryColor }} />
                                     </button> : <div></div>}
                                     <button className="next" onClick={() => { this.handleNext(item.category) }}>
-                                        <Icon type="right-circle" theme="filled" style={{ color: item.secondaryColor }} />
+                                        <RightCircleFilled style={{ color: item.secondaryColor }} />
                                     </button>
                                 </div>
                             </div>
@@ -275,7 +275,7 @@ class Create extends React.Component<Props, State> {
                                     <h1>Your next experience is almost ready</h1>
                                 </ScrollAnimation>
                                 <ScrollAnimation animateIn="fadeInUp">
-                                    <Icon type="loading" className="loading" spin />
+                                    <LoadingOutlined className="loading" spin />
                                 </ScrollAnimation>
                             </div>
                             :
