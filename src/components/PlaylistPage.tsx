@@ -4,7 +4,7 @@ import './PlaylistPage.scss';
 import {
     Link
 } from "react-router-dom";
-import ScrollAnimation from 'react-animate-on-scroll';
+import ScrollAnimation from './ScrollAnimation';
 import SpotifyWebAPI from 'spotify-web-api-js';
 
 /*LOGOS*/

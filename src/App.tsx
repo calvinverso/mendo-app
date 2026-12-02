@@ -3,8 +3,9 @@ import './App.scss';
 import queryString from 'query-string';
 import {
   BrowserRouter as Router,
-  Switch,
+  Routes,
   Route,
+  useParams,
 } from "react-router-dom";
 import SpotifyWebAPI from 'spotify-web-api-js';
 
@@ -17,6 +18,12 @@ import PlaylistPage from './components/PlaylistPage';
 
 
 const SpotifyAPI = new SpotifyWebAPI();
+
+//Reads the playlist id from the URL so /playlist/:id also works as a direct link
+function PlaylistRoute(props: { access_token: string }) {
+  const { id } = useParams();
+  return <PlaylistPage id={id || ''} access_token={props.access_token} />;
+}
 
 
 interface Props { }
@@ -69,18 +76,12 @@ class App extends React.Component<Props, State> {
     return (
       <Router>
         <div className="App" >
-          <Switch>
-            <Route path="/playlist/:id">
-              <PlaylistPage id="" access_token={this.state.access_token}/>
-            </Route>
-            <Route path="/create">
-              <Create />
-            </Route>
-            <Route path="/">
-              {/** If user data exists, render Home Page if not Landing Page*/}
-              {this.state.userData ? <Home access_token={this.state.access_token} /> : <Landing />}
-            </Route>
-          </Switch>
+          <Routes>
+            <Route path="/playlist/:id" element={<PlaylistRoute access_token={this.state.access_token} />} />
+            <Route path="/create" element={<Create />} />
+            {/** If user data exists, render Home Page if not Landing Page*/}
+            <Route path="*" element={this.state.userData ? <Home access_token={this.state.access_token} /> : <Landing />} />
+          </Routes>
         </div>
       </Router>
     );

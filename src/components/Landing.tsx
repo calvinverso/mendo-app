@@ -1,7 +1,7 @@
 import React from 'react';
 import './Landing.scss';
 //import queryString from 'query-string';
-import ScrollAnimation from 'react-animate-on-scroll';
+import ScrollAnimation from './ScrollAnimation';
 
 /*LOGOS*/
 import mendo_pink from '../images/mendo.svg'
@@ -26,8 +26,8 @@ class Landing extends React.Component<Props, State> {
 
   //Redirects to login endpoint in the server
   handleLogin() {
-    console.log(process.env.REACT_APP_ENDPOINT)
-    window.location.href = process.env.REACT_APP_ENDPOINT + "/login";
+    console.log(import.meta.env.VITE_ENDPOINT)
+    window.location.href = import.meta.env.VITE_ENDPOINT + "/login";
   }
 
   render() {
