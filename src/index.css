@@ -1,3 +1,19 @@
+/*
+  Mendo only has its 2019 light design. Safari 27.3's Adaptive Dark Mode repaints pages
+  that don't declare dark support, and the proper opt-out ("light only") isn't supported
+  in the Safari beta yet. So the page declares "light dark", which Safari leaves alone,
+  and everything below the root is pinned to light. Switch both to "light only" once
+  Safari supports it.
+*/
+:root {
+  color-scheme: light dark;
+  background-color: #fff;
+}
+
+body {
+  color-scheme: light;
+}
+
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
