@@ -59,10 +59,7 @@
     align-items: center;
     justify-content: center;
     justify-items: center;
-    width: 90vw;
-    @include breakpoint(sm) {
-      width: initial;
-    }
+    width: 100%;
   }
   .album {
     width: 6em;

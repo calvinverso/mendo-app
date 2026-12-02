@@ -30,6 +30,7 @@
 .main-grid {
   padding: 1em;
   max-width: 95vw;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
 
@@ -88,19 +89,33 @@
     }
   }
 
-  @include breakpoint(md) {
-    //margin-top: 3em;
-    margin-bottom: 3em;
-    padding: 1em 10em;
-    min-height: 120vh;
-    max-width: 95vw;
+  // Tablet: create card on top, tracks and artists side by side, history below
+  @include breakpoint(sm) {
     display: grid;
-    grid-template-columns: 33% 33% 33%;
-    grid-template-rows: 45% 55%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "playlists playlists"
+      "tracks artists"
+      "history history";
+    gap: 1.5em;
+    padding: 1em 2em;
+    margin-bottom: 3em;
+
+    > * {
+      min-height: auto;
+      margin: 0;
+    }
+  }
+
+  // Desktop bento: equal columns that include their gaps (the 2019 33% columns plus
+  // gaps were wider than the page), a fixed-height create card, and rows sized to content
+  @include breakpoint(md) {
+    max-width: min(95vw, 1400px);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: clamp(18em, 40vh, 26em) auto;
     grid-template-areas:
       "playlists playlists history"
       "tracks artists history";
-    grid-gap: 1.5em;
 
     > * {
       min-height: auto;

@@ -4,7 +4,7 @@
 .question {
   background: color(red);
   color: white;
-  height: 100vh;
+  min-height: 100vh;
   //max-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -111,7 +111,7 @@
     }
   }
   @include breakpoint(sm) {
-    height: 50vh;
+    min-height: 50vh;
     width: 60vw;
   }
 }
@@ -210,7 +210,7 @@
   flex-direction: column;
   align-items: center;
   background: color(blue);
-  height: 100vh;
+  min-height: 100vh;
   //padding: 0 3em;
 
   color: color(pink);
@@ -276,7 +276,7 @@
   color: pink;
   font-size: 1.5em;
 
-  height: 100vh;
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
   padding: 1em;
