@@ -5,6 +5,7 @@
   background: color(red);
   color: white;
   min-height: 100vh;
+  min-height: 100dvh; // the visible height on phones, without the browser bars
   //max-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -17,13 +18,14 @@
 }
 
 .description {
-  font-size: 0.6em;
-  margin-top: 5em;
+  font-size: 0.7em;
+  margin-top: 3.5em;
   letter-spacing: 0.145em;
   text-transform: uppercase;
   word-wrap: unset;
   @include breakpoint(sm) {
     font-size: 0.5em;
+    margin-top: 5em;
   }
 }
 
@@ -61,7 +63,8 @@
 }
 
 .question-graphic {
-  height: 30vh;
+  // Phones: a taller illustration, sized for today's taller screens
+  height: 40vh;
   width: 100vw;
 
   object-fit: cover;
@@ -73,10 +76,11 @@
 }
 
 .main-section {
+  // Phones: fill the screen below the logo instead of stopping halfway down
   display: flex;
   flex-direction: column;
+  flex: 1;
 
-  display: grid;
   //grid-template-rows: 40% 60%;
   max-width: 100vw;
 
@@ -94,9 +98,18 @@
   width: 90%;
 
   padding: 1em;
-  font-size: 0.8em;
+  font-size: 1.15em; // phones; 0.8em from tablet width up, as in 2019
   justify-content: space-around;
   position: relative;
+  // Phones: spread the question and the scale over the remaining height,
+  // and keep them clear of the arrows fixed at the bottom
+  flex: 1;
+  padding-bottom: 7em;
+  @include breakpoint(sm) {
+    flex: initial;
+    padding-bottom: 1em;
+    font-size: 0.8em;
+  }
   .text-area {
     text-align: left;
     font-size: 1.4em;
