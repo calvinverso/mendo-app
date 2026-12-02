@@ -8,6 +8,7 @@ import {
   getTopArtists,
   getTopTracks,
 } from './api';
+import { log, since } from '../log';
 
 /**
  * Mendo's playlist recipe.
@@ -49,6 +50,7 @@ export async function getTopArtistsWithFallback(limit = 5): Promise<any[]> {
   for (const range of ['short_term', 'medium_term'] as const) {
     const { items } = await getTopArtists(limit, range);
     if (items.length) return items;
+    log('spotify.top_artists_empty', { range }, 'warn');
   }
 
   const [short, medium, recent] = await Promise.all([
@@ -66,6 +68,7 @@ export async function getTopArtistsWithFallback(limit = 5): Promise<any[]> {
     counts.set(artist.id, seen);
   }
   const ranked = [...counts.values()].sort((a, b) => b.count - a.count).slice(0, limit);
+  log('spotify.top_artists_fallback', { tracks: tracks.length, artists: ranked.length });
 
   // Songs only carry the artist's name and id; fetch each artist for images and genres when possible
   return Promise.all(ranked.map(({ artist }) => getArtist(artist.id).catch(() => artist)));
@@ -96,6 +99,7 @@ export function createPlaylistDescription({ energy, danceability, valence, popul
 
 /** Finds up to 25 songs by your top artists that aren't in your recent plays or top tracks. */
 export async function findNewSongs(): Promise<string[]> {
+  const start = performance.now();
   const [artists, topShort, topMedium, recent] = await Promise.all([
     getTopArtistsWithFallback(5),
     getTopTracks(50, 'short_term'),
@@ -115,15 +119,21 @@ export async function findNewSongs(): Promise<string[]> {
 
   // One shuffled list of unheard songs per artist
   const perArtist: string[][] = [];
+  let albumCount = 0;
+  let skipped = 0;
   for (const artist of artists) {
     const albums = shuffle<any>((await getArtistAlbums(artist.id)).items).slice(0, ALBUMS_PER_ARTIST);
+    albumCount += albums.length;
     const songs: string[] = [];
     for (const album of albums) {
       const tracks = (await getAlbumTracks(album.id)).items;
       for (const track of tracks) {
         const key = `${track.name}|${track.artists?.[0]?.name}`.toLowerCase();
         // Skip songs you've played and repeats (the same song as a single and on an album)
-        if (heardUris.has(track.uri) || heardNames.has(key)) continue;
+        if (heardUris.has(track.uri) || heardNames.has(key)) {
+          skipped++;
+          continue;
+        }
         heardNames.add(key);
         songs.push(track.uri);
       }
@@ -139,15 +149,49 @@ export async function findNewSongs(): Promise<string[]> {
       if (next && picked.length < PLAYLIST_SIZE) picked.push(next);
     }
   }
+  log('playlist.songs_found', {
+    artists: artists.length,
+    heard: heardUris.size,
+    albums: albumCount,
+    candidates: perArtist.reduce((sum, songs) => sum + songs.length, 0) + picked.length,
+    skipped,
+    picked: picked.length,
+    ms: since(start),
+  }, picked.length ? 'info' : 'warn');
   return picked;
 }
 
-/** Builds the playlist on the user's Spotify account and returns its id. */
-export async function createMendoPlaylist(answers: QuizAnswers, name: string): Promise<string> {
-  const uris = await findNewSongs();
-  if (!uris.length) throw new Error('No new songs found');
+/**
+ * Builds the playlist on the user's Spotify account and returns its id.
+ *
+ * If a try made the playlist but failed to add its songs, pass that playlist's id as
+ * `existingId` to fill it instead of making a second, empty playlist. `onCreated` hears the
+ * id as soon as the playlist exists, so the caller can keep it for that retry.
+ */
+export async function createMendoPlaylist(
+  answers: QuizAnswers,
+  name: string,
+  existingId?: string,
+  onCreated?: (id: string) => void,
+): Promise<string> {
+  // Which step failed goes on the error as `stage`, for the logs
+  let stage = 'find_songs';
+  try {
+    const uris = await findNewSongs();
+    if (!uris.length) throw new Error('No new songs found');
 
-  const playlist = await createPlaylist(name || "Mendo's Awesome Mix", createPlaylistDescription(answers));
-  await addItemsToPlaylist(playlist.id, uris);
-  return playlist.id;
+    let id = existingId;
+    if (!id) {
+      stage = 'create_playlist';
+      id = (await createPlaylist(name || "Mendo's Awesome Mix", createPlaylistDescription(answers))).id as string;
+      onCreated?.(id);
+    }
+    stage = 'add_songs';
+    await addItemsToPlaylist(id, uris);
+    log('playlist.filled', { songs: uris.length, reusedEmpty: !!existingId });
+    return id;
+  } catch (error) {
+    if (error && typeof error === 'object') (error as { stage?: string }).stage = stage;
+    throw error;
+  }
 }

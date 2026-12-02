@@ -38,6 +38,23 @@
   cursor: pointer;
 }
 
+// A card whose Spotify request failed: a short message and a retry button in the card's colours
+.load-failed {
+  padding: 1em 0;
+
+  p {
+    margin: 0 0 0.5em;
+    opacity: 0.85;
+  }
+
+  .main-bt {
+    color: inherit;
+    background: transparent;
+    border: 1.5px solid currentColor;
+    min-height: 44px;
+  }
+}
+
 .main-grid {
   padding: 1em;
   max-width: 95vw;

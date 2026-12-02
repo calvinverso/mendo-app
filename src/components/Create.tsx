@@ -4,6 +4,7 @@ import { LeftCircleOutlined, RightCircleFilled, LoadingOutlined } from '@ant-des
 import PlaylistPage from './PlaylistPage';
 import { Link } from "react-router";
 import { createMendoPlaylist } from '../spotify/mendo';
+import { log, logError, since } from '../log';
 
 import './Create.scss';
 
@@ -104,6 +105,7 @@ class Create extends React.Component<Props, State> {
 
     //Returns user to previous question
     handleLast = () => {
+        log('quiz.back', { from: this.state.currentQuestion + 1 });
         this.setState({ currentQuestion: this.state.currentQuestion - 1, selected: 0 })
     }
     
@@ -126,10 +128,17 @@ class Create extends React.Component<Props, State> {
                 target_popularity: this.state.selected * 17
             })
         }
+        //The answer (1 to 5) is a preference, not personal data
+        log(this.state.selected ? 'quiz.answered' : 'quiz.next_without_answer',
+            { step: this.state.currentQuestion + 1, question: category, answer: this.state.selected || undefined });
         if (this.state.selected !== 0) {
             this.setState({ currentQuestion: this.state.currentQuestion + 1, selected: 0 })
         }
     }
+
+    //A playlist an earlier try made but couldn't add songs to; Try again fills it instead of making another
+    emptyPlaylistId: string | undefined = undefined;
+    createAttempts = 0;
 
     //Creates the playlist on the user's Spotify account (see spotify/mendo.ts for the recipe)
     createPlaylist = async () => {
@@ -138,16 +147,32 @@ class Create extends React.Component<Props, State> {
             failed: false
         })
 
+        this.createAttempts++;
+        const start = performance.now();
+        //Whether the user kept the default name, not the name itself
+        log('playlist.create_clicked', {
+            attempt: this.createAttempts,
+            customName: this.state.playlistName !== "Mendo's Awesome Mix",
+            fillingEarlierPlaylist: !!this.emptyPlaylistId,
+        });
+
         try {
             const id = await createMendoPlaylist({
                 energy: this.state.target_energy,
                 danceability: this.state.target_danceability,
                 valence: this.state.target_valence,
                 popularity: this.state.target_popularity
-            }, this.state.playlistName);
+            }, this.state.playlistName, this.emptyPlaylistId, (newId) => { this.emptyPlaylistId = newId; });
+            this.emptyPlaylistId = undefined;
+            log('playlist.created', { attempt: this.createAttempts, ms: since(start) });
             this.setState({ createdId: id })
         } catch (error) {
-            console.error(error);
+            logError('playlist.create_failed', error, {
+                attempt: this.createAttempts,
+                stage: (error as { stage?: string })?.stage,
+                emptyPlaylistLeft: !!this.emptyPlaylistId,
+                ms: since(start),
+            });
             this.setState({ failed: true })
         }
     }

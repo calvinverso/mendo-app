@@ -8,6 +8,8 @@
  * 3. handleCallback() trades the code plus the original verifier for tokens.
  */
 
+import { log, logError } from '../log';
+
 const CLIENT_ID = import.meta.env.VITE_SPOTIFY_CLIENT_ID as string;
 const REDIRECT_URI = `${window.location.origin}/callback`;
 const SCOPES = ['user-top-read', 'user-read-recently-played', 'playlist-modify-public'];
@@ -65,12 +67,17 @@ async function requestToken(params: Record<string, string>) {
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ client_id: CLIENT_ID, ...params }),
   });
-  if (!response.ok) throw new Error(`Spotify token request failed (${response.status})`);
+  if (!response.ok) {
+    // Spotify's error code, e.g. "invalid_grant" when a refresh token was revoked
+    const code = await response.json().then((body) => body?.error, () => undefined);
+    throw new Error(`Spotify token request (${params.grant_type}) failed (${response.status}${code ? ` ${code}` : ''})`);
+  }
   saveTokens(await response.json());
 }
 
 /** Sends the user to Spotify's login page. */
 export async function login() {
+  log('auth.login_started');
   const verifier = randomString(64);
   const state = randomString(16);
   sessionStorage.setItem(VERIFIER_KEY, verifier);
@@ -102,7 +109,17 @@ export function handleCallback(): Promise<boolean> {
       sessionStorage.removeItem(VERIFIER_KEY);
       sessionStorage.removeItem(STATE_KEY);
 
-      if (!code || !verifier || !state || state !== expectedState) return false;
+      // Why a login didn't finish: the user said no, or this tab lost its one-time verifier
+      // (Spotify opened in another tab or browser, or the page was reloaded)
+      const reason = params.get('error') ? `spotify_${params.get('error')}`
+        : !code ? 'no_code'
+        : !verifier ? 'no_verifier'
+        : !state || state !== expectedState ? 'state_mismatch'
+        : null;
+      if (reason) {
+        log('auth.callback_failed', { reason }, 'error');
+        return false;
+      }
 
       await requestToken({
         grant_type: 'authorization_code',
@@ -110,8 +127,12 @@ export function handleCallback(): Promise<boolean> {
         redirect_uri: REDIRECT_URI,
         code_verifier: verifier,
       });
+      log('auth.logged_in');
       return true;
-    })().catch(() => false);
+    })().catch((error) => {
+      logError('auth.callback_failed', error, { reason: 'token_request' });
+      return false;
+    });
   }
   return callbackInFlight;
 }
@@ -135,8 +156,9 @@ export async function getAccessToken(): Promise<string | null> {
   }
   try {
     await refreshInFlight;
-  } catch {
-    logout();
+  } catch (error) {
+    logError('auth.refresh_failed', error);
+    logout('refresh_failed');
     return null;
   }
   return readTokens()?.access_token ?? null;
@@ -146,6 +168,8 @@ export function isLoggedIn(): boolean {
   return readTokens() !== null;
 }
 
-export function logout() {
+/** `reason` is only for the logs: why the user was signed out. */
+export function logout(reason = 'unknown') {
+  if (readTokens()) log('auth.logged_out', { reason }, 'warn');
   localStorage.removeItem(TOKENS_KEY);
 }

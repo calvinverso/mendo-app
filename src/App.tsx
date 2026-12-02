@@ -4,11 +4,13 @@ import {
   BrowserRouter as Router,
   Routes,
   Route,
+  useLocation,
   useParams,
 } from "react-router";
 
 import { handleCallback, isLoggedIn } from './spotify/auth';
 import { getMe } from './spotify/api';
+import { log, logError } from './log';
 
 /*COMPONENTS*/
 import Landing from './components/Landing';
@@ -16,6 +18,15 @@ import Home from './components/Home';
 import Create from './components/Create'
 import PlaylistPage from './components/PlaylistPage';
 
+
+//Logs every page the user opens (the playlist id in /playlist/:id is replaced by :id in the logs)
+function PageViews({ loggedIn }: { loggedIn: boolean }) {
+  const { pathname } = useLocation();
+  React.useEffect(() => {
+    log('page.view', { page: pathname, loggedIn });
+  }, [pathname, loggedIn]);
+  return null;
+}
 
 //Reads the playlist id from the URL so /playlist/:id also works as a direct link
 function PlaylistRoute() {
@@ -40,6 +51,7 @@ class App extends React.Component<Props, State> {
   };
 
   async componentDidMount() {
+    log('app.opened', { loggedIn: isLoggedIn(), returningFromSpotify: window.location.pathname === '/callback' });
     //Spotify sends the user back to /callback after login (PKCE, see spotify/auth.ts)
     if (window.location.pathname === '/callback') {
       await handleCallback();
@@ -57,7 +69,7 @@ class App extends React.Component<Props, State> {
     try {
       this.setState({ userData: await getMe() });
     } catch (error) {
-      console.error(error);
+      logError('app.profile_failed', error);
     }
   }
 
@@ -66,6 +78,7 @@ class App extends React.Component<Props, State> {
     const loggedIn = !!this.state.userData;
     return (
       <Router>
+        <PageViews loggedIn={loggedIn} />
         <div className="App" >
           <Routes>
             <Route path="/playlist/:id" element={loggedIn ? <PlaylistRoute /> : <Landing />} />
