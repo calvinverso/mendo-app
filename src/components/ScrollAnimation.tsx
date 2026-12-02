@@ -29,13 +29,21 @@ export default function ScrollAnimation({
     const node = ref.current;
     if (!node) return;
     let timer: number | undefined;
+    // The 2019 library only played the exit animation when the person scrolled the
+    // element away. Browsers also report "not visible" while a new screen settles,
+    // which hid illustrations that were on screen, so wait for a real scroll.
+    let scrolled = false;
+    const onScroll = () => {
+      scrolled = true;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
 
     const observer = new IntersectionObserver(([entry]) => {
       window.clearTimeout(timer);
       if (entry.isIntersecting) {
         timer = window.setTimeout(() => setState('in'), delay);
         if (animateOnce) observer.disconnect();
-      } else {
+      } else if (scrolled) {
         setState((prev) => (prev === 'in' && animateOut ? 'out' : prev));
       }
     });
@@ -43,6 +51,7 @@ export default function ScrollAnimation({
     observer.observe(node);
     return () => {
       window.clearTimeout(timer);
+      window.removeEventListener('scroll', onScroll);
       observer.disconnect();
     };
   }, [delay, animateOnce, animateOut]);

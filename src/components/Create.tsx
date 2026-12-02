@@ -254,6 +254,11 @@ class Create extends React.Component<Props, State> {
                                 </ScrollAnimation>
                             </div>
                         </div>
+                        <div className="bottom-nav">
+                            <button className="back" aria-label="Previous question" onClick={this.handleLast}>
+                                <LeftCircleOutlined style={{ color: "#ffabca" }} />
+                            </button>
+                        </div>
 
                     </div>
 

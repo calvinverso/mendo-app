@@ -254,6 +254,10 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+
+  .navbar {
+    align-self: stretch; // logo on the left, like the other screens
+  }
   background: color(blue);
   min-height: 100vh;
   //padding: 0 3em;
@@ -308,6 +312,17 @@
     flex-direction: column;
     align-items: center;
     font-size: 1.5em;
+    @include breakpoint(xs) {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 0 1.25em 6em; // room for the back arrow at the bottom
+      font-size: 1.2em;
+    }
+
+    input {
+      box-sizing: border-box;
+      width: min(15em, 100%);
+    }
   }
 
   .main-bt {
