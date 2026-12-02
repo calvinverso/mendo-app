@@ -37,6 +37,9 @@
   > * {
     text-align: left;
     min-height: 50vh;
+    @include breakpoint(xs) {
+      min-height: auto; // phones: cards fit their content instead of half the screen
+    }
     padding: 2em 2em;
     margin: 0.75em;
     border-radius: 10px;
