@@ -1,6 +1,7 @@
 import {
   addItemsToPlaylist,
   createPlaylist,
+  getArtist,
   getAlbumTracks,
   getArtistAlbums,
   getRecentlyPlayed,
@@ -40,6 +41,37 @@ function shuffle<T>(items: T[]): T[] {
 }
 
 /**
+ * Your top artists. Spotify's /me/top/artists sometimes returns an empty list even when
+ * /me/top/tracks works (a long-standing Spotify issue), so when it's empty, Mendo ranks the
+ * artists that appear most in your top tracks and recent plays instead.
+ */
+export async function getTopArtistsWithFallback(limit = 5): Promise<any[]> {
+  for (const range of ['short_term', 'medium_term'] as const) {
+    const { items } = await getTopArtists(limit, range);
+    if (items.length) return items;
+  }
+
+  const [short, medium, recent] = await Promise.all([
+    getTopTracks(50, 'short_term'),
+    getTopTracks(50, 'medium_term'),
+    getRecentlyPlayed(50),
+  ]);
+  const counts = new Map<string, { artist: any; count: number }>();
+  const tracks = [...short.items, ...medium.items, ...recent.items.map((entry: any) => entry.track)];
+  for (const track of tracks) {
+    const artist = track?.artists?.[0];
+    if (!artist?.id) continue;
+    const seen = counts.get(artist.id) || { artist, count: 0 };
+    seen.count += 1;
+    counts.set(artist.id, seen);
+  }
+  const ranked = [...counts.values()].sort((a, b) => b.count - a.count).slice(0, limit);
+
+  // Songs only carry the artist's name and id; fetch each artist for images and genres when possible
+  return Promise.all(ranked.map(({ artist }) => getArtist(artist.id).catch(() => artist)));
+}
+
+/**
  * Same wording as the 2019 server. (The 2019 mood/trendy mix-up was in the call to
  * Recommendations, not here, so it went away with that endpoint; answers are now passed by name.)
  */
@@ -64,16 +96,12 @@ export function createPlaylistDescription({ energy, danceability, valence, popul
 
 /** Finds up to 25 songs by your top artists that aren't in your recent plays or top tracks. */
 export async function findNewSongs(): Promise<string[]> {
-  const [shortArtists, topShort, topMedium, recent] = await Promise.all([
-    getTopArtists(5, 'short_term'),
+  const [artists, topShort, topMedium, recent] = await Promise.all([
+    getTopArtistsWithFallback(5),
     getTopTracks(50, 'short_term'),
     getTopTracks(50, 'medium_term'),
     getRecentlyPlayed(50),
   ]);
-
-  // Light listeners may have no recent top artists; fall back to the last ~6 months
-  let artists = shortArtists.items;
-  if (!artists.length) artists = (await getTopArtists(5, 'medium_term')).items;
 
   const heardUris = new Set<string>();
   const heardNames = new Set<string>();
