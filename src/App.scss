@@ -20,6 +20,10 @@ $colors: (
     @media (max-width: 767px) {
       @content;
     }
+  } @else if $class == below-md {
+    @media (max-width: 991px) {
+      @content;
+    }
   } @else if $class == sm {
     @media (min-width: 768px) {
       @content;
