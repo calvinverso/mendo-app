@@ -1,13 +1,70 @@
+// Layout: stacked below desktop width (phones and portrait tablets), side by side from
+// desktop width up, as in 2019. Before December 2026 the switch was at tablet width.
 @import "../App.scss";
 //@import "~antd/dist/antd.css";
 
 .question {
   background: color(red);
   color: white;
-  height: 100vh;
+  min-height: 100vh;
+  min-height: 100dvh; // the visible height on phones, without the browser bars
   //max-height: 100vh;
   display: flex;
   flex-direction: column;
+  // The big category word is absolutely positioned and slides in from the right.
+  // Without a positioned ancestor it was placed against the page body, outside any
+  // clipping, and its animation widened the page on phones (arrows went off screen).
+  position: relative;
+  overflow-x: clip;
+}
+
+// "New playlist · 2 of 5" and one segment per step, in the screen's text colour
+.step-bar {
+  align-self: stretch; // the naming screen centres its children
+  box-sizing: border-box;
+  padding: 0 1rem 0.75rem; // lines up with the logo
+  margin-top: -0.5rem; // sits in the logo bar's bottom padding, to save height on phones
+  text-align: left;
+
+  @include breakpoint(md) {
+    max-width: 28rem;
+    padding-left: 2rem;
+  }
+}
+
+.step-caption {
+  margin: 0 0 0.5em;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.step-segments {
+  display: flex;
+  gap: 4px;
+
+  span {
+    flex: 1;
+    height: 4px;
+    border-radius: 2px;
+    background: currentColor;
+    opacity: 0.25;
+
+    &.done {
+      opacity: 1;
+    }
+  }
+}
+
+// Read by screen readers only
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .scale-container {
@@ -17,13 +74,14 @@
 }
 
 .description {
-  font-size: 0.6em;
-  margin-top: 5em;
+  font-size: 0.7em;
+  margin-top: 3.5em;
   letter-spacing: 0.145em;
   text-transform: uppercase;
   word-wrap: unset;
-  @include breakpoint(sm) {
+  @include breakpoint(md) {
     font-size: 0.5em;
+    margin-top: 5em;
   }
 }
 
@@ -58,29 +116,64 @@
       width: 100%;
     }
   }
+
+  @include breakpoint(below-md) {
+    align-items: start; // a two-line label no longer lifts its number
+
+    span .selected,
+    span .unselected {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      width: 1.9em;
+      height: 1.9em;
+      padding: 0;
+    }
+  }
 }
 
 .question-graphic {
-  height: 30vh;
+  // Phones: a taller illustration, sized for today's taller screens
+  height: 40vh;
   width: 100vw;
 
   object-fit: cover;
-  @include breakpoint(sm) {
+  @include breakpoint(md) {
     height: 80vh;
     width: 25vw;
     padding: 1em;
   }
 }
 
+// Below desktop: the illustration takes up to 40% of the screen but gives up height
+// (down to 15%) when the question is long, so the scale stays clear of the arrows
+.graphic-wrap {
+  @include breakpoint(below-md) {
+    display: flex;
+    flex-direction: column;
+    flex: 10 1 0;
+    min-height: 15vh;
+    max-height: 40vh;
+
+    .question-graphic {
+      flex: 1;
+      min-height: 0;
+      height: auto;
+    }
+  }
+}
+
 .main-section {
+  // Phones: fill the screen below the logo instead of stopping halfway down
   display: flex;
   flex-direction: column;
+  flex: 1;
 
-  display: grid;
   //grid-template-rows: 40% 60%;
   max-width: 100vw;
 
-  @include breakpoint(sm) {
+  @include breakpoint(md) {
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -94,9 +187,18 @@
   width: 90%;
 
   padding: 1em;
-  font-size: 0.8em;
+  font-size: 0.75em; // phones and portrait tablets; 0.8em at desktop width, as in 2019
   justify-content: space-around;
   position: relative;
+  // Phones: spread the question and the scale over the remaining height,
+  // and keep them clear of the arrows fixed at the bottom
+  flex: 1;
+  padding-bottom: 7em;
+  @include breakpoint(md) {
+    flex: initial;
+    padding-bottom: 1em;
+    font-size: 0.8em;
+  }
   .text-area {
     text-align: left;
     font-size: 1.4em;
@@ -110,8 +212,8 @@
       opacity: 0.4;
     }
   }
-  @include breakpoint(sm) {
-    height: 50vh;
+  @include breakpoint(md) {
+    min-height: 50vh;
     width: 60vw;
   }
 }
@@ -137,7 +239,7 @@
   > * {
     margin: -1em 0;
   }
-  @include breakpoint(sm) {
+  @include breakpoint(md) {
     bottom: 30%;
     font-size: 12em;
     opacity: 0.2;
@@ -168,9 +270,21 @@
   flex-direction: row;
   justify-content: space-between;
   align-items: center;
-  width: 100vw;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 1em 1.25em;
 
-  @include breakpoint(sm) {
+  .back,
+  .next {
+    display: flex;
+    padding: 0;
+    @include breakpoint(below-md) {
+      font-size: 3em;
+    }
+  }
+
+  @include breakpoint(md) {
+    box-sizing: content-box;
     width: 65vw;
     padding: 2em;
     right: 0;
@@ -209,8 +323,13 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+
+  .navbar {
+    align-self: stretch; // logo on the left, like the other screens
+  }
   background: color(blue);
-  height: 100vh;
+  min-height: 100vh;
+  min-height: 100dvh;
   //padding: 0 3em;
 
   color: color(pink);
@@ -254,7 +373,12 @@
   display: flex;
   flex-direction: column;
 
-  @include breakpoint(sm) {
+  @include breakpoint(below-md) {
+    flex: 1; // fill the screen so the illustration can shrink and CREATE shows without scrolling
+    align-self: stretch;
+  }
+
+  @include breakpoint(md) {
     flex-direction: row;
   }
 
@@ -263,6 +387,17 @@
     flex-direction: column;
     align-items: center;
     font-size: 1.5em;
+    @include breakpoint(below-md) {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 0 1.25em 6em; // room for the back arrow at the bottom
+      font-size: 1.2em;
+    }
+
+    input {
+      box-sizing: border-box;
+      width: min(15em, 100%);
+    }
   }
 
   .main-bt {
@@ -276,7 +411,7 @@
   color: pink;
   font-size: 1.5em;
 
-  height: 100vh;
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
   padding: 1em;

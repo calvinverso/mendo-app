@@ -14,6 +14,16 @@ body {
   color-scheme: light;
 }
 
+/*
+  Elements that animate in from the side (the quiz's big category words and
+  illustrations) stick out past the screen edge mid-animation. On phones that
+  widened the page and pushed the fixed quiz arrows off screen. Clip sideways
+  overflow without making .App a scroll container, so sticky elements still work.
+*/
+.App {
+  overflow-x: clip;
+}
+
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
