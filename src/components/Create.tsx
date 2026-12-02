@@ -1,9 +1,9 @@
 import React from 'react';
-import queryString from 'query-string';
 import ScrollAnimation from './ScrollAnimation';
 import { LeftCircleOutlined, RightCircleFilled, LoadingOutlined } from '@ant-design/icons';
 import PlaylistPage from './PlaylistPage';
 import { Link } from "react-router-dom";
+import { createMendoPlaylist } from '../spotify/mendo';
 
 import './Create.scss';
 
@@ -31,9 +31,9 @@ interface Props { }
  * target_valence: Value from 0.0 to 1.0 indicating desired tracks' target valence parameter
  * target_populariy: Value from 0 to 100 indicating desired popularity parameter
  * playlistName: Name provided by user
- * access_token
  * playlistRequested: Flag to indicate if playlist has started creation
  * createdId: The created playlist ID
+ * failed: True if creating the playlist went wrong
  */
 interface State {
     selected: number,
@@ -45,10 +45,10 @@ interface State {
     target_popularity: number,
    
     playlistName: string,
-    access_token: string,
 
     playlistRequested: boolean,
     createdId: string,
+    failed: boolean,
 
 };
 
@@ -66,24 +66,12 @@ class Create extends React.Component<Props, State> {
 
         //Default playlist name 
         playlistName: "Mendo's Awesome Mix", 
-        access_token: '',
 
         playlistRequested: false,
-        createdId: null
+        createdId: null,
+        failed: false
 
     };
-    componentDidMount() {
-        let access_token = queryString.parse(window.location.search).access_token;
-        console.log(access_token);
-        if (access_token !== undefined) {
-            this.setState({ access_token: access_token.toString() })
-        }
-    }
-    handleLogin() {
-        console.log(import.meta.env.VITE_ENDPOINT)
-        window.location.href = import.meta.env.VITE_ENDPOINT + "/login";
-    }
-
     //Returns user to previous question
     handleLast = () => {
         this.setState({ currentQuestion: this.state.currentQuestion - 1, selected: 0 })
@@ -113,29 +101,25 @@ class Create extends React.Component<Props, State> {
         }
     }
 
-    //Requests server to create playlist with parameters provided by the user
+    //Creates the playlist on the user's Spotify account (see spotify/mendo.ts for the recipe)
     createPlaylist = async () => {
         this.setState({
-            playlistRequested: true
+            playlistRequested: true,
+            failed: false
         })
 
-        await fetch(import.meta.env.VITE_ENDPOINT + "/createplaylist?" +
-            queryString.stringify({
-                target_energy: this.state.target_energy,
-                target_danceability: this.state.target_danceability,
-                target_valence: this.state.target_valence,
-                target_popularity: this.state.target_popularity,
-                access_token: this.state.access_token,
-                playlist_name: this.state.playlistName
-            })
-        ).then((res) => {
-            res.json().then((result) => {
-                //console.log(result);
-                this.setState({
-                    createdId: result.id
-                })
-            })
-        })
+        try {
+            const id = await createMendoPlaylist({
+                energy: this.state.target_energy,
+                danceability: this.state.target_danceability,
+                valence: this.state.target_valence,
+                popularity: this.state.target_popularity
+            }, this.state.playlistName);
+            this.setState({ createdId: id })
+        } catch (error) {
+            console.error(error);
+            this.setState({ failed: true })
+        }
     }
 
     render() {
@@ -271,15 +255,24 @@ class Create extends React.Component<Props, State> {
                         (!this.state.createdId ?
 
                             <div className="creating">
-                                <ScrollAnimation animateIn="fadeInUp">
-                                    <h1>Your next experience is almost ready</h1>
-                                </ScrollAnimation>
-                                <ScrollAnimation animateIn="fadeInUp">
-                                    <LoadingOutlined className="loading" spin />
-                                </ScrollAnimation>
+                                {this.state.failed ?
+                                    <ScrollAnimation animateIn="fadeInUp">
+                                        <h1>Couldn't create your playlist</h1>
+                                        <button className="main-bt" onClick={this.createPlaylist}>TRY AGAIN</button>
+                                    </ScrollAnimation>
+                                    :
+                                    <>
+                                        <ScrollAnimation animateIn="fadeInUp">
+                                            <h1>Your next experience is almost ready</h1>
+                                        </ScrollAnimation>
+                                        <ScrollAnimation animateIn="fadeInUp">
+                                            <LoadingOutlined className="loading" spin />
+                                        </ScrollAnimation>
+                                    </>
+                                }
                             </div>
                             :
-                            <PlaylistPage id={this.state.createdId} access_token={this.state.access_token} />
+                            <PlaylistPage id={this.state.createdId} />
                         ) : '')
                 }
 
