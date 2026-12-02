@@ -21,11 +21,18 @@
   }
   .section {
     display: grid;
-    grid-template-rows: 50% 50%;
-    height: 100vh;
+    // Below desktop, rows grow with their content so short windows (like an editor's
+    // preview pane) don't push the text under the illustration
+    grid-template-rows: auto auto;
+    min-height: 100vh;
     justify-items: center;
     align-items: center;
     font-size: calc(10px + 2vmin);
+
+    @include breakpoint(md) {
+      grid-template-rows: 50% 50%;
+      height: 100vh;
+    }
   }
   
   .intro {
