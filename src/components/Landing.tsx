@@ -2,6 +2,7 @@ import React from 'react';
 import './Landing.scss';
 //import queryString from 'query-string';
 import ScrollAnimation from './ScrollAnimation';
+import { login } from '../spotify/auth';
 
 /*LOGOS*/
 import mendo_pink from '../images/mendo.svg'
@@ -24,10 +25,9 @@ class Landing extends React.Component<Props, State> {
 
   };
 
-  //Redirects to login endpoint in the server
+  //Sends the user to Spotify's login (PKCE, see spotify/auth.ts)
   handleLogin() {
-    console.log(import.meta.env.VITE_ENDPOINT)
-    window.location.href = import.meta.env.VITE_ENDPOINT + "/login";
+    login();
   }
 
   render() {

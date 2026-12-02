@@ -1,14 +1,14 @@
 import React from 'react';
 import './App.scss';
-import queryString from 'query-string';
 import {
   BrowserRouter as Router,
   Routes,
   Route,
   useParams,
 } from "react-router-dom";
-import SpotifyWebAPI from 'spotify-web-api-js';
 
+import { handleCallback, isLoggedIn } from './spotify/auth';
+import { getMe } from './spotify/api';
 
 /*COMPONENTS*/
 import Landing from './components/Landing';
@@ -17,12 +17,10 @@ import Create from './components/Create'
 import PlaylistPage from './components/PlaylistPage';
 
 
-const SpotifyAPI = new SpotifyWebAPI();
-
 //Reads the playlist id from the URL so /playlist/:id also works as a direct link
-function PlaylistRoute(props: { access_token: string }) {
+function PlaylistRoute() {
   const { id } = useParams();
-  return <PlaylistPage id={id || ''} access_token={props.access_token} />;
+  return <PlaylistPage id={id || ''} />;
 }
 
 
@@ -30,7 +28,7 @@ interface Props { }
 
 interface State {
   userData: { display_name: string }, //The user's data provided by Spotify
-  access_token: string //Spotify Access Token to fetch information
+  ready: boolean //False while finishing the Spotify login, so the Landing page doesn't flash
 };
 
 
@@ -38,49 +36,42 @@ class App extends React.Component<Props, State> {
 
   state: State = {
     userData: null,
-    access_token: ''
+    ready: false
   };
-  componentDidMount() {
-    this.getInfo();
-    //console.log(this.state.userData)
+
+  async componentDidMount() {
+    //Spotify sends the user back to /callback after login (PKCE, see spotify/auth.ts)
+    if (window.location.pathname === '/callback') {
+      await handleCallback();
+      window.history.replaceState(null, '', '/');
+    }
+    await this.getInfo();
+    this.setState({ ready: true });
   }
 
   /**
    * Obtains a user's general info after login
    */
-  getInfo() {
-    let access_token = queryString.parse(window.location.search).access_token;
-    if (access_token !== undefined) {
-      this.setState({ access_token: access_token.toString() })
-      fetch("https://api.spotify.com/v1/me", {
-        headers: {
-          'Authorization': "Bearer " + access_token
-        }
-      }).then((res) => res.json()).then(data => {
-        this.setState({ userData: data });
-      })
-
+  async getInfo() {
+    if (!isLoggedIn()) return;
+    try {
+      this.setState({ userData: await getMe() });
+    } catch (error) {
+      console.error(error);
     }
-    if (access_token) {
-      SpotifyAPI.setAccessToken(access_token.toString());
-      SpotifyAPI.getMe().then((data)=> {
-        console.log(data);
-      })
-
-    }
-   
-
   }
 
   render() {
+    if (!this.state.ready) return <div className="App" />;
+    const loggedIn = !!this.state.userData;
     return (
       <Router>
         <div className="App" >
           <Routes>
-            <Route path="/playlist/:id" element={<PlaylistRoute access_token={this.state.access_token} />} />
-            <Route path="/create" element={<Create />} />
+            <Route path="/playlist/:id" element={loggedIn ? <PlaylistRoute /> : <Landing />} />
+            <Route path="/create" element={loggedIn ? <Create /> : <Landing />} />
             {/** If user data exists, render Home Page if not Landing Page*/}
-            <Route path="*" element={this.state.userData ? <Home access_token={this.state.access_token} /> : <Landing />} />
+            <Route path="*" element={loggedIn ? <Home /> : <Landing />} />
           </Routes>
         </div>
       </Router>

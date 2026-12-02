@@ -5,7 +5,7 @@ import {
     Link
 } from "react-router-dom";
 import ScrollAnimation from './ScrollAnimation';
-import SpotifyWebAPI from 'spotify-web-api-js';
+import { getPlaylist } from '../spotify/api';
 
 /*LOGOS*/
 import mendo_light from '../images/mendo-light.svg'
@@ -17,12 +17,10 @@ import mendo_light from '../images/mendo-light.svg'
 import playlist from '../images/playlist.svg'
 
 
-const SpotifyAPI = new SpotifyWebAPI();
 
 
 interface Props {
     id: string,
-    access_token: string,
 }
 
 interface State {
@@ -44,22 +42,20 @@ class PlaylistPage extends React.Component<Props, State> {
 
     //Obtains the playlist's required information using the id received as props
     getInfo() {
-        console.log(this.props.id);
-        SpotifyAPI.setAccessToken(this.props.access_token);
         if (this.props.id) {
             this.setState({ id: this.props.id })
-            SpotifyAPI.getPlaylist(this.props.id).then((response: any) => {
-                console.log(response);
+            getPlaylist(this.props.id).then((response: any) => {
                 var playlist: { name: string, owner: string, url: string, image: string, tracks: [{ name: string, artist: string, album: string, image: string }] }
                 var tracks: [{ name: string, artist: string, album: string, image: string }] = [{ name: '', artist: '', album: '', image: '' }];
                 var track;
-                response.tracks.items.forEach((item) => {
-                    console.log(item);
+                //Since Feb 2026 a playlist's songs are under items.items[].item (was tracks.items[].track)
+                (response.items?.items || []).forEach((entry) => {
+                    if (!entry.item) return; //unavailable or local songs come back empty
                     track = {
-                        name: item.track.name,
-                        artist: item.track.artists[0].name,
-                        album: item.track.album.name,
-                        image: item.track.album.images[0].url
+                        name: entry.item.name,
+                        artist: entry.item.artists?.[0]?.name,
+                        album: entry.item.album?.name,
+                        image: entry.item.album?.images?.[0]?.url
                     }
 
                     tracks.push(track);
@@ -68,7 +64,7 @@ class PlaylistPage extends React.Component<Props, State> {
                     name: response.name,
                     owner: response.owner.display_name,
                     url: response.external_urls.spotify,
-                    image: response.images[0],
+                    image: response.images?.[0]?.url,
                     tracks: tracks
                 }
                 this.setState({ playlistInfo: playlist })

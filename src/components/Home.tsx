@@ -1,6 +1,6 @@
 import React from 'react';
 import './Landing.scss';
-import SpotifyWebAPI from 'spotify-web-api-js';
+import { getRecentlyPlayed, getTopArtists, getTopTracks, TimeRange } from '../spotify/api';
 //import queryString from 'query-string';
 //import ScrollAnimation from 'react-animate-on-scroll';
 import { Link } from "react-router-dom";
@@ -10,11 +10,7 @@ import './Home.scss';
 import mendo_dark from '../images/mendo-dark.svg';
 import vr from '../images/vr.png'
 
-const SpotifyAPI = new SpotifyWebAPI();
-
-interface Props {
-    access_token: string
-}
+interface Props { }
 
 /**
  * topTracks: Array to push a user's top tracks from Spotify API
@@ -26,8 +22,8 @@ interface Props {
 interface State {
     topTracks: [{ name: string, artist: string, image: string }],
     topArtists: [{ name: string, genres: [], image: string }],
-    tracksTimeRange: string,  
-    artistsTimeRange: string, 
+    tracksTimeRange: TimeRange,  
+    artistsTimeRange: TimeRange, 
     playHistory: [{ name: string, artist: string, uri: string, played_at: string }]
 };
 
@@ -42,7 +38,6 @@ class Home extends React.Component<Props, State> {
         playHistory: [{ name: '', artist: '', uri: '', played_at: '' }],
     };
     componentDidMount() {
-        SpotifyAPI.setAccessToken(this.props.access_token);
         this.getTopTracks();
         this.getTopArtists();
         this.getPlayHistory();
@@ -50,7 +45,7 @@ class Home extends React.Component<Props, State> {
     }
     //Obtains a user's 15 most recently played tracks
     async getPlayHistory() {
-        SpotifyAPI.getMyRecentlyPlayedTracks({ limit: 15 }).then((response: any) => {
+        getRecentlyPlayed(15).then((response: any) => {
             var tracks: [{ name: string, artist: string, uri: string, played_at: string }]
                 = [{ name: '', artist: '', uri: '', played_at: '' }];
             var track;
@@ -59,7 +54,7 @@ class Home extends React.Component<Props, State> {
                     name: item.track.name,
                     artist: item.track.artists[0].name,
                     uri: item.track.uri,
-                    played_at: item.track.played_at
+                    played_at: item.played_at
                 }
                 tracks.push(track);
             })
@@ -68,14 +63,14 @@ class Home extends React.Component<Props, State> {
     }
     //Obtains a user's top tracks from past 30 days
     getTopTracks() {
-        SpotifyAPI.getMyTopTracks({ limit: 5, time_range: this.state.tracksTimeRange }).then((response: any) => {
+        getTopTracks(5, this.state.tracksTimeRange).then((response: any) => {
             var topTracks: [{ name: string, artist: string, image: string }] = [{ name: '', artist: '', image: '' }]
             var track;
             response.items.forEach((item) => {
                 track = {
                     name: item.name,
                     artist: item.artists[0].name,
-                    image: item.album.images[0].url
+                    image: item.album.images[0]?.url
                 }
                 topTracks.push(track);
             })
@@ -84,17 +79,17 @@ class Home extends React.Component<Props, State> {
     }
     //Obtains a user's top artists from past 30 days
     getTopArtists() {
-        SpotifyAPI.getMyTopArtists({ limit: 5, time_range: this.state.tracksTimeRange }).then((response: any) => {
+        getTopArtists(5, this.state.artistsTimeRange).then((response: any) => {
             var topArtists: [{ name: string, genres: [], image: string }] = [{ name: '', genres: [], image: '' }]
             var artist;
             response.items.forEach((item) => {
                 var main_genres = [];
-                item.genres.filter((genre, i) => i < 2).forEach((genre) => {
+                (item.genres || []).filter((genre, i) => i < 2).forEach((genre) => {
                     main_genres.push(genre);
                 })
                 artist = {
                     name: item.name,
-                    image: item.images[0].url,
+                    image: item.images?.[0]?.url,
                     genres: main_genres
                 }
                 topArtists.push(artist);
@@ -134,7 +129,7 @@ class Home extends React.Component<Props, State> {
             )
         })
         //Renders a user's 15 most recently played tracks
-        let playHistory = this.state.playHistory.map((track,i) => {
+        let playHistory = this.state.playHistory.filter((track, i) => i > 0).map((track,i) => {
             return (
                 <div style={{ fontSize: '0.8em' }} key={track.uri + i}>
                     <h2>{track.name}</h2>
@@ -153,7 +148,7 @@ class Home extends React.Component<Props, State> {
                         <div>
                             <h1>Let's create something awesome</h1>
                             <p>Personalize your music experience</p>
-                            <Link to={"/create?access_token=" + this.props.access_token}>
+                            <Link to="/create">
                                 <button className="main-bt">Get Started</button>
                             </Link>
                         </div>
