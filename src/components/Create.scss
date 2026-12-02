@@ -9,6 +9,11 @@
   //max-height: 100vh;
   display: flex;
   flex-direction: column;
+  // The big category word is absolutely positioned and slides in from the right.
+  // Without a positioned ancestor it was placed against the page body, outside any
+  // clipping, and its animation widened the page on phones (arrows went off screen).
+  position: relative;
+  overflow-x: clip;
 }
 
 .scale-container {
