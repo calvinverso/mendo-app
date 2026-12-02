@@ -5,7 +5,7 @@ import {
   Routes,
   Route,
   useParams,
-} from "react-router-dom";
+} from "react-router";
 
 import { handleCallback, isLoggedIn } from './spotify/auth';
 import { getMe } from './spotify/api';

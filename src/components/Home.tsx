@@ -4,7 +4,7 @@ import { getRecentlyPlayed, getTopTracks, TimeRange } from '../spotify/api';
 import { getTopArtistsWithFallback } from '../spotify/mendo';
 //import queryString from 'query-string';
 //import ScrollAnimation from 'react-animate-on-scroll';
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 
 import './Home.scss';
 

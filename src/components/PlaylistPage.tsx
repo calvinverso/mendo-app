@@ -3,7 +3,7 @@ import './PlaylistPage.scss';
 //import queryString from 'query-string';
 import {
     Link
-} from "react-router-dom";
+} from "react-router";
 import ScrollAnimation from './ScrollAnimation';
 import { getPlaylist } from '../spotify/api';
 

@@ -2,7 +2,7 @@ import React from 'react';
 import ScrollAnimation from './ScrollAnimation';
 import { LeftCircleOutlined, RightCircleFilled, LoadingOutlined } from '@ant-design/icons';
 import PlaylistPage from './PlaylistPage';
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { createMendoPlaylist } from '../spotify/mendo';
 
 import './Create.scss';
