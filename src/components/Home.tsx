@@ -2,6 +2,7 @@ import React from 'react';
 import './Landing.scss';
 import { getRecentlyPlayed, getTopTracks, TimeRange } from '../spotify/api';
 import { getTopArtistsWithFallback } from '../spotify/mendo';
+import { log, logError, since } from '../log';
 //import queryString from 'query-string';
 //import ScrollAnimation from 'react-animate-on-scroll';
 import { Link } from "react-router";
@@ -41,6 +42,16 @@ class Home extends React.Component<Props, State> {
         failed: { tracks: false, artists: false, history: false },
     };
 
+    //Logs how a card's request went: an empty list is a warning, since the card then shows nothing
+    cardLoaded(card: string, count: number, start: number) {
+        log('dashboard.card_loaded', { card, count, ms: since(start) }, count ? 'info' : 'warn');
+    }
+
+    cardFailed(card: keyof State['failed'], error: unknown, start: number) {
+        logError('dashboard.card_failed', error, { card, ms: since(start) });
+        this.setFailed(card, true);
+    }
+
     //Marks one card as failed (or loaded again), keeping the others as they are
     setFailed(card: keyof State['failed'], failed: boolean) {
         this.setState((state) => ({ failed: { ...state.failed, [card]: failed } }));
@@ -51,7 +62,10 @@ class Home extends React.Component<Props, State> {
         return (
             <div className="load-failed" role="alert">
                 <p>Couldn't load your {what}.</p>
-                <button className="main-bt" onClick={retry}>Try again</button>
+                <button className="main-bt" onClick={() => {
+                    log('dashboard.retry_clicked', { card: what });
+                    retry();
+                }}>Try again</button>
             </div>
         );
     }
@@ -65,6 +79,7 @@ class Home extends React.Component<Props, State> {
     //Obtains a user's 15 most recently played tracks
     getPlayHistory = () => {
         this.setFailed('history', false);
+        const start = performance.now();
         getRecentlyPlayed(15).then((response: any) => {
             var tracks: [{ name: string, artist: string, uri: string, played_at: string }]
                 = [{ name: '', artist: '', uri: '', played_at: '' }];
@@ -78,15 +93,14 @@ class Home extends React.Component<Props, State> {
                 }
                 tracks.push(track);
             })
+            this.cardLoaded('history', response.items.length, start);
             this.setState({ playHistory: tracks })
-        }).catch((error) => {
-            console.error(error);
-            this.setFailed('history', true);
-        })
+        }).catch((error) => this.cardFailed('history', error, start))
     }
     //Obtains a user's top tracks from past 30 days
     getTopTracks = () => {
         this.setFailed('tracks', false);
+        const start = performance.now();
         getTopTracks(5, this.state.tracksTimeRange).then((response: any) => {
             var topTracks: [{ name: string, artist: string, image: string }] = [{ name: '', artist: '', image: '' }]
             var track;
@@ -98,15 +112,14 @@ class Home extends React.Component<Props, State> {
                 }
                 topTracks.push(track);
             })
+            this.cardLoaded('tracks', response.items.length, start);
             this.setState({ topTracks: topTracks })
-        }).catch((error) => {
-            console.error(error);
-            this.setFailed('tracks', true);
-        })
+        }).catch((error) => this.cardFailed('tracks', error, start))
     }
     //Obtains a user's top artists from past 30 days
     getTopArtists = () => {
         this.setFailed('artists', false);
+        const start = performance.now();
         getTopArtistsWithFallback(5).then((items: any[]) => {
             const response = { items };
             var topArtists: [{ name: string, genres: [], image: string }] = [{ name: '', genres: [], image: '' }]
@@ -123,11 +136,9 @@ class Home extends React.Component<Props, State> {
                 }
                 topArtists.push(artist);
             })
+            this.cardLoaded('artists', items.length, start);
             this.setState({ topArtists: topArtists })
-        }).catch((error) => {
-            console.error(error);
-            this.setFailed('artists', true);
-        })
+        }).catch((error) => this.cardFailed('artists', error, start))
     }
 
     render() {

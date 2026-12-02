@@ -1,4 +1,5 @@
 import { getAccessToken, logout } from './auth';
+import { describeError, log, since } from '../log';
 
 /**
  * The few Spotify Web API calls Mendo uses, on the endpoints Spotify supports for
@@ -15,12 +16,18 @@ async function spotify(path: string, init: RequestInit = {}): Promise<any> {
   // Reads are safe to repeat after a server error or a dropped connection. Writes are only
   // repeated after a 429, which Spotify rejects before doing anything, so a retry can't
   // create a second playlist.
-  const isRead = !init.method || init.method === 'GET';
+  const method = init.method || 'GET';
+  const isRead = method === 'GET';
+  const start = performance.now();
 
   for (let attempt = 1; ; attempt++) {
     const token = await getAccessToken();
-    if (!token) throw new Error('Not logged in to Spotify');
+    if (!token) {
+      log('spotify.no_token', { method, endpoint: path, attempt }, 'warn');
+      throw new Error('Not logged in to Spotify');
+    }
 
+    const attemptStart = performance.now();
     let response: Response;
     try {
       response = await fetch(`${API}${path}`, {
@@ -33,28 +40,44 @@ async function spotify(path: string, init: RequestInit = {}): Promise<any> {
       });
     } catch (error) {
       // Network error (offline for a moment, connection reset)
-      if (isRead && attempt < MAX_ATTEMPTS) {
+      const retrying = isRead && attempt < MAX_ATTEMPTS;
+      log(retrying ? 'spotify.retry' : 'spotify.failed', {
+        method, endpoint: path, status: 'network', error: describeError(error),
+        attempt, ms: since(attemptStart), totalMs: since(start), online: navigator.onLine,
+      }, retrying ? 'warn' : 'error');
+      if (retrying) {
         await wait(500 * 2 ** (attempt - 1));
         continue;
       }
       throw error;
     }
 
-    // Rate limited: wait as long as Spotify asks (it sends Retry-After in seconds)
-    if (response.status === 429 && attempt < MAX_ATTEMPTS) {
-      const seconds = Number(response.headers.get('Retry-After')) || 2 ** attempt;
+    const { status } = response;
+    const retryAfter = response.headers.get('Retry-After');
+    // Rate limited: wait as long as Spotify asks (it sends Retry-After in seconds).
+    // Spotify's servers also sometimes fail briefly (500, 502, 503, 504).
+    const retrying = attempt < MAX_ATTEMPTS && (status === 429 || (status >= 500 && isRead));
+
+    if (!response.ok) {
+      log(retrying ? 'spotify.retry' : 'spotify.failed', {
+        method, endpoint: path, status, retryAfter, attempt,
+        ms: since(attemptStart), totalMs: since(start),
+        // Spotify's own reason, e.g. "API rate limit exceeded" (never contains the token)
+        reason: retrying ? undefined : await response.clone().json().then((b) => b?.error?.message, () => undefined),
+      }, retrying ? 'warn' : 'error');
+    } else if (attempt > 1) {
+      log('spotify.recovered', { method, endpoint: path, status, attempt, totalMs: since(start) });
+    }
+
+    if (retrying) {
+      const seconds = status === 429 ? Number(retryAfter) || 2 ** attempt : 0.5 * 2 ** (attempt - 1);
       await wait(Math.min(seconds, 30) * 1000);
       continue;
     }
-    // Spotify's servers sometimes fail briefly (500, 502, 503, 504)
-    if (response.status >= 500 && isRead && attempt < MAX_ATTEMPTS) {
-      await wait(500 * 2 ** (attempt - 1));
-      continue;
-    }
 
-    if (response.status === 401) logout();
-    if (!response.ok) throw new Error(`Spotify ${init.method || 'GET'} ${path} failed (${response.status})`);
-    return response.status === 204 ? null : response.json();
+    if (status === 401) logout('spotify_401');
+    if (!response.ok) throw new Error(`Spotify ${method} ${path} failed (${status})`);
+    return status === 204 ? null : response.json();
   }
 }
 

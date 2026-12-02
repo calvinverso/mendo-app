@@ -6,6 +6,7 @@ import {
 } from "react-router";
 import ScrollAnimation from './ScrollAnimation';
 import { getPlaylist } from '../spotify/api';
+import { log, logError } from '../log';
 
 /*LOGOS*/
 import mendo_light from '../images/mendo-light.svg'
@@ -67,13 +68,15 @@ class PlaylistPage extends React.Component<Props, State> {
                     image: response.images?.[0]?.url,
                     tracks: tracks
                 }
+                log('playlist.page_loaded', { songs: tracks.length - 1 }, tracks.length > 1 ? 'info' : 'warn');
                 this.setState({ playlistInfo: playlist })
-            })
+            }).catch((error) => logError('playlist.page_failed', error))
         }
 
     }
 
     handlePlay(id) {
+        log('playlist.play_clicked');
         window.open("https://open.spotify.com/playlist/" + id, '_blank');
     }
 
