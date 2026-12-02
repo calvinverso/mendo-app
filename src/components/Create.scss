@@ -18,6 +18,55 @@
   overflow-x: clip;
 }
 
+// "New playlist · 2 of 5" and one segment per step, in the screen's text colour
+.step-bar {
+  align-self: stretch; // the naming screen centres its children
+  box-sizing: border-box;
+  padding: 0 1rem 0.75rem; // lines up with the logo
+  margin-top: -0.5rem; // sits in the logo bar's bottom padding, to save height on phones
+  text-align: left;
+
+  @include breakpoint(md) {
+    max-width: 28rem;
+    padding-left: 2rem;
+  }
+}
+
+.step-caption {
+  margin: 0 0 0.5em;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.step-segments {
+  display: flex;
+  gap: 4px;
+
+  span {
+    flex: 1;
+    height: 4px;
+    border-radius: 2px;
+    background: currentColor;
+    opacity: 0.25;
+
+    &.done {
+      opacity: 1;
+    }
+  }
+}
+
+// Read by screen readers only
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .scale-container {
   width: 60em;
   display: flex;
@@ -94,6 +143,24 @@
     height: 80vh;
     width: 25vw;
     padding: 1em;
+  }
+}
+
+// Below desktop: the illustration takes up to 40% of the screen but gives up height
+// (down to 15%) when the question is long, so the scale stays clear of the arrows
+.graphic-wrap {
+  @include breakpoint(below-md) {
+    display: flex;
+    flex-direction: column;
+    flex: 10 1 0;
+    min-height: 15vh;
+    max-height: 40vh;
+
+    .question-graphic {
+      flex: 1;
+      min-height: 0;
+      height: auto;
+    }
   }
 }
 
@@ -262,6 +329,7 @@
   }
   background: color(blue);
   min-height: 100vh;
+  min-height: 100dvh;
   //padding: 0 3em;
 
   color: color(pink);
@@ -304,6 +372,11 @@
 .final-section {
   display: flex;
   flex-direction: column;
+
+  @include breakpoint(below-md) {
+    flex: 1; // fill the screen so the illustration can shrink and CREATE shows without scrolling
+    align-self: stretch;
+  }
 
   @include breakpoint(md) {
     flex-direction: row;

@@ -22,6 +22,27 @@ import vr from '../images/vr.png'
 
 interface Props { }
 
+const TOTAL_STEPS = 5; //4 questions, then naming the playlist
+
+/**
+ * Where the person is in the quiz: "New playlist · 2 of 5" over one segment per step.
+ * Uses the screen's text colour, so it matches each question's colours.
+ */
+function StepBar({ step }: { step: number }) {
+    return (
+        <div className="step-bar">
+            <p className="step-caption">
+                New playlist <span aria-hidden="true">·</span> <span className="sr-only">step </span>{step} of {TOTAL_STEPS}
+            </p>
+            <div className="step-segments" aria-hidden="true">
+                {Array.from({ length: TOTAL_STEPS }, (_, i) => (
+                    <span key={i} className={i < step ? 'done' : ''} />
+                ))}
+            </div>
+        </div>
+    );
+}
+
 
 /**
  * selected: Indicated selected answer for current question
@@ -72,6 +93,15 @@ class Create extends React.Component<Props, State> {
         failed: false
 
     };
+    //Names the browser tab after the page while the quiz is open
+    componentDidMount() {
+        document.title = 'Create playlist · mendo';
+    }
+
+    componentWillUnmount() {
+        document.title = 'mendo';
+    }
+
     //Returns user to previous question
     handleLast = () => {
         this.setState({ currentQuestion: this.state.currentQuestion - 1, selected: 0 })
@@ -168,6 +198,7 @@ class Create extends React.Component<Props, State> {
                                         className="logo" alt="logo" />
                                 </Link>
                             </div>
+                            <StepBar step={i + 1} />
                             <div className="main-section">
                                 <span className="category outline"
                                     style={{ WebkitTextStrokeColor: item.secondaryColor }}>
@@ -181,7 +212,7 @@ class Create extends React.Component<Props, State> {
                                         <span>{item.category}</span>
                                     </ScrollAnimation>
                                 </span>
-                                <ScrollAnimation animateIn="fadeInLeft" animateOut="fadeOutLeft">
+                                <ScrollAnimation animateIn="fadeInLeft" animateOut="fadeOutLeft" className="graphic-wrap">
                                     <img src={item.graphic} className="question-graphic" alt="art-graphic"></img>
                                 </ScrollAnimation>
 
@@ -235,8 +266,9 @@ class Create extends React.Component<Props, State> {
                             <img src={mendo_pink}
                                 className="logo" alt="logo" />
                         </div>
+                        <StepBar step={TOTAL_STEPS} />
                         <div className="final-section">
-                            <ScrollAnimation animateIn="fadeInLeft" animateOut="fadeOutLeft">
+                            <ScrollAnimation animateIn="fadeInLeft" animateOut="fadeOutLeft" className="graphic-wrap">
                                 <img src={vr} className="question-graphic" alt="vr-graphic"></img>
                             </ScrollAnimation>
                             <div className="input-section">
