@@ -48,7 +48,7 @@
     font-weight: 800;
     font-size: 3em;
     margin-bottom: 0;
-    @include breakpoint(md) {
+    @include breakpoint(sm) {
       font-size: 2.2em;
     }
   }
@@ -177,10 +177,12 @@
     display: flex;
     justify-content: center;
     flex-direction: column;
-    padding: 0 2em;
+    // Below desktop the card grows with the text, so it needs room above and below it
+    padding: 2em;
     z-index: 2;
     @include breakpoint(md) {
       width: 140%;
+      padding: 0 2em;
     }
   }
 }
