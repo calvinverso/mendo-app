@@ -44,6 +44,8 @@ export const getTopArtists = (limit: number, time_range: TimeRange) =>
 
 export const getRecentlyPlayed = (limit: number) => spotify(`/me/player/recently-played?limit=${limit}`);
 
+export const getArtist = (artistId: string) => spotify(`/artists/${artistId}`);
+
 export const getArtistAlbums = (artistId: string) =>
   spotify(`/artists/${artistId}/albums?include_groups=album,single&limit=20`);
 

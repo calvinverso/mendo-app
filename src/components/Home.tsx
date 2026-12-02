@@ -1,6 +1,7 @@
 import React from 'react';
 import './Landing.scss';
-import { getRecentlyPlayed, getTopArtists, getTopTracks, TimeRange } from '../spotify/api';
+import { getRecentlyPlayed, getTopTracks, TimeRange } from '../spotify/api';
+import { getTopArtistsWithFallback } from '../spotify/mendo';
 //import queryString from 'query-string';
 //import ScrollAnimation from 'react-animate-on-scroll';
 import { Link } from "react-router-dom";
@@ -79,7 +80,8 @@ class Home extends React.Component<Props, State> {
     }
     //Obtains a user's top artists from past 30 days
     getTopArtists() {
-        getTopArtists(5, this.state.artistsTimeRange).then((response: any) => {
+        getTopArtistsWithFallback(5).then((items: any[]) => {
+            const response = { items };
             var topArtists: [{ name: string, genres: [], image: string }] = [{ name: '', genres: [], image: '' }]
             var artist;
             response.items.forEach((item) => {
